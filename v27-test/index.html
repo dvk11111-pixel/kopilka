@@ -711,14 +711,14 @@ v26Install();
  const menu=document.getElementById('son-menu');
  const dailyView=document.createElement('section');
  dailyView.className='view son-only';dailyView.id='daily-tasks';
- dailyView.innerHTML='<div class="panel"><h2>📚 Ежедневные задания</h2><p class="muted">Выбери, чем займёшься сегодня.</p><button class="primary" id="daily-start">Открыть ежедневные задания</button><div id="daily-status" class="msg"></div></div>';
- if(panel){dailyView.appendChild(panel);panel.style.display='block'}
  const main=document.querySelector('main');
+ // Move the existing, already-wired daily panel so its event handlers remain attached.
+ const oldDaily=home&&home.querySelector('#daily-start');
+ const dailyPanel=oldDaily&&oldDaily.closest('.panel');
+ if(dailyPanel)dailyView.appendChild(dailyPanel);
+ if(panel){dailyView.appendChild(panel);panel.style.display='block'}
  const games=document.getElementById('games');
  if(main&&games)main.insertBefore(dailyView,games);
- // Remove the now-hidden original home-screen daily controls, without touching saved data.
- const oldDaily=home&&home.querySelector('#daily-start');
- if(oldDaily){const p=oldDaily.closest('.panel');if(p)p.remove()}
  const oldSchool=home&&home.querySelector('#v26-son-panel');if(oldSchool)oldSchool.remove();
  if(menu&&!menu.querySelector('[data-open-section="daily-tasks"]')){
   const b=document.createElement('button');b.className='menu-card';b.dataset.openSection='daily-tasks';
@@ -748,8 +748,7 @@ v26Install();
  document.querySelectorAll('[data-open-section]').forEach(b=>b.onclick=()=>tab(b.dataset.openSection));
  $('section-back').onclick=()=>tab('menu');
  // Keep every son's screen inside the device viewport; no document-level scrolling.
- document.documentElement.style.overflow='hidden';
- document.body.style.overflow='hidden';
+ if(role==='son'){document.documentElement.style.overflow='hidden';document.body.style.overflow='hidden';}
  if(typeof v26RenderSon==='function')v26RenderSon();
 })();
 
