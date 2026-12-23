@@ -607,10 +607,17 @@ function v26MiniGame(force){
   $('v26-mini-body').innerHTML='<p>Pogodi riječ po nagovještaju. Prvo slovo: <b>'+esc(w[0])+'</b>, букв: '+w.length+'.</p><input class="field" id="v26-mini-answer" placeholder="Tvoj odgovor"><button class="primary" id="v26-mini-check">Provjeri</button>';
   $('v26-mini-check').onclick=()=>{const ok=$('v26-mini-answer').value.trim().toLocaleLowerCase()===w.toLocaleLowerCase();$('v26-mini-popup').classList.remove('show');if(!ok){v26OpenReward('🧩','Попробуй в следующий раз','Правильное слово: '+w+'. Новое испытание появится позже.');return}v26AwardSpecialTicket()};
  }else{
-  let taps=0,done=false;
-  $('v26-mini-body').innerHTML='<p>🏁 Brza trka! Pritisni dugme <b>10 puta za 7 sekundi</b>.</p><div class="v26-streak" id="v26-race-count">0 / 10</div><button class="primary" id="v26-race-tap">KRENI!</button>';
-  v26MiniTimer=setTimeout(()=>{if(done)return;done=true;$('v26-mini-popup').classList.remove('show');v26OpenReward('🏁','Гонка окончена','Не успел в этот раз. Новое испытание появится позже.')},7000);
-  $('v26-race-tap').onclick=()=>{if(done)return;taps++;$('v26-race-count').textContent=taps+' / 10';if(taps>=10){done=true;clearTimeout(v26MiniTimer);v26MiniTimer=null;$('v26-mini-popup').classList.remove('show');v26AwardSpecialTicket()}};
+  let taps=0,done=false,started=false;
+  $('v26-mini-body').innerHTML='<p>🏁 Brza trka! Pritisni dugme <b>10 puta za 7 sekundi</b>. Vrijeme počinje tek nakon prvog pritiska.</p><div class="v26-streak" id="v26-race-count">0 / 10</div><button class="primary" id="v26-race-tap">KRENI!</button>';
+  $('v26-race-tap').onclick=()=>{
+   if(done)return;
+   if(!started){
+    started=true;
+    v26MiniTimer=setTimeout(()=>{if(done)return;done=true;v26MiniTimer=null;$('v26-mini-popup').classList.remove('show');v26OpenReward('🏁','Гонка окончена','Не успел в этот раз. Новое испытание появится позже.')},7000);
+   }
+   taps++;$('v26-race-count').textContent=taps+' / 10';
+   if(taps>=10){done=true;if(v26MiniTimer)clearTimeout(v26MiniTimer);v26MiniTimer=null;$('v26-mini-popup').classList.remove('show');v26AwardSpecialTicket()}
+  };
  }
 }
 function v26MaybeSurprise(){if(role!=='son'||v26.miniDay===todayKey())return;if(Math.random()<.28)setTimeout(()=>{if(!$('daily-overlay').style.display||$('daily-overlay').style.display==='none')v26MiniGame(false)},1800)}
