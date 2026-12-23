@@ -798,11 +798,24 @@ function v27OfferMiniGame(){
  $('v27-mini-accept').onclick=v27StartMiniGame;
  $('v26-mini-popup').classList.add('show');
 }
+function v27ScheduleMiniOffer(){
+ const attempt=()=>{
+  if(role!=='son'||activeSection!=='games')return;
+  if($('v26-mini-popup').classList.contains('show')){setTimeout(attempt,500);return}
+  v26.miniOfferPending=false;save();v27OfferMiniGame();
+ };
+ setTimeout(attempt,250);
+}
 const v27OriginalTab=tab;
 tab=function(name){
  const enteringGames=role==='son'&&name==='games'&&activeSection!=='games';
  v27OriginalTab(name);
- if(enteringGames){v26.gameEntryCount=Number(v26.gameEntryCount||0)+1;save();if(v26.gameEntryCount%2===0)setTimeout(()=>{if(role==='son'&&activeSection==='games'&&!$('v26-mini-popup').classList.contains('show'))v27OfferMiniGame()},250)}
+ if(enteringGames){
+  v26.gameEntryCount=Number(v26.gameEntryCount||0)+1;
+  if(v26.gameEntryCount%2===0)v26.miniOfferPending=true;
+  save();
+  if(v26.miniOfferPending)v27ScheduleMiniOffer();
+ }
 };
 
 
