@@ -650,31 +650,106 @@ function v26Install(){
  if(role==='son')setTimeout(()=>{v26AutoCheckin();v26MaybeSurprise()},900);
 }
 v26Install();
-/* v27 — no-world test build. World state is deliberately retained in storage for rollback/compatibility. */
+/* v27 — no-world test build: independent screens, fixed top navigation, no page scrolling. */
 (function v27NoWorld(){
  const style=document.createElement('style');
  style.textContent=`
   .world-hero,.world-rules-button,.world-catalog-panel,#world-rules-popup,#world-event-popup,
   #world-map,#world-selection,#world-building-choice,#world-build,#world-build-message,#world-building-list,
   #world-rules-open,.world-era-banner,.world-stats,.world-controls,.world-selected,
-  #world-level,#world-energy,#world-xp,#world-xp-progress,#world-next-level,
-  #home,.world-menu{display:none!important}
-  #son-menu{display:grid!important}
-  #v26-son-panel{display:block!important;grid-column:1/-1}
-  #v26-son-panel>h2{font-size:20px}
+  #world-level,#world-energy,#world-xp,#world-xp-progress,#world-next-level,#home,.world-menu{display:none!important}
+  #son-menu{display:grid}
+  #son-menu[hidden]{display:none!important}
+  body.section-open{overflow:hidden;height:100dvh}
+  body.section-open main{height:100dvh;max-height:100dvh;overflow:hidden;padding-top:58px;padding-bottom:env(safe-area-inset-bottom)}
+  body.section-open .head{display:none}
+  body.section-open .view.active{display:block;height:calc(100dvh - 68px);max-height:calc(100dvh - 68px);overflow:hidden}
+  #section-back{position:fixed;top:max(8px,env(safe-area-inset-top));left:12px;z-index:3000}
+  #games.view.active{display:flex;flex-direction:column;min-height:0}
+  #games>.panel{display:flex;flex-direction:column;min-height:0;height:100%;max-height:100%;overflow:hidden;margin:0;padding:clamp(8px,2vh,15px)}
+  #games #game-title{font-size:clamp(17px,2.4vh,21px);margin:0 0 4px}
+  #games>.panel>p{font-size:clamp(10px,1.45vh,12px);line-height:1.25;margin:0 0 5px}
+  #games .help-card{padding:4px 7px!important;margin:0 0 5px!important;font-size:11px}
+  #games .help-card p{display:none}
+  #games .language-picker{margin:5px 0;gap:5px}
+  #games .language-picker button{padding:6px 3px;font-size:12px}
+  #games .stats{margin:3px 0}
+  #games .stat{padding:5px 9px;margin:0}
+  #games .stat .num{font-size:clamp(20px,3vh,27px)}
+  #games .row{padding:4px 0}
+  #games #game-stage{flex:1;min-height:0;overflow:hidden;display:flex;flex-direction:column;justify-content:center}
+  #games .game-grid{flex:1;min-height:0;grid-template-rows:repeat(5,minmax(0,1fr));gap:5px}
+  #games .game-column{grid-template-rows:repeat(5,minmax(0,1fr));gap:5px}
+  #games .word{min-height:0;padding:4px 2px;font-size:clamp(11px,1.7vh,15px)}
+  #games .word-slot{min-height:0}
+  #games .primary,#games .secondary{padding:8px;margin-top:5px!important}
+  #games #game-message{margin:3px 0;min-height:0}
+  #son-prizes.view.active{display:flex;flex-direction:column;gap:6px}
+  #son-prizes>#collection-area{flex:0 0 auto;max-height:18%;overflow:hidden}
+  #son-prizes>.panel{margin:0;padding:8px 11px;overflow:hidden}
+  #son-prizes>.panel h2{font-size:15px;margin:0 0 4px}
+  #son-prizes>.panel p{font-size:11px;margin:0 0 4px}
+  #son-prizes #son-prize-list{max-height:13vh;overflow:hidden}
+  #son-prizes .money-big{font-size:clamp(22px,4vh,32px)}
+  #daily-tasks.view.active{display:flex;flex-direction:column;gap:6px}
+  #daily-tasks>.panel{margin:0;padding:9px 11px;overflow:hidden}
+  #daily-tasks h2{font-size:16px;margin:0 0 5px}
+  #daily-tasks .v26-task{padding:6px;margin:5px 0}
+  #daily-tasks .v26-task-actions{gap:5px}
+  body:not(.section-open) main{overflow:visible}
+  @media(max-height:700px){
+   #games>.panel{padding:6px}
+   #games .help-card{display:none}
+   #games .language-picker{margin:3px 0}
+   #games .word{font-size:11px}
+   #daily-tasks .v26-task{padding:4px;margin:3px 0}
+  }
  `;
  document.head.appendChild(style);
- const panel=document.getElementById('v26-son-panel'),menu=document.getElementById('son-menu');
- if(panel&&menu&&!menu.contains(panel))menu.appendChild(panel);
- const heading=panel&&panel.querySelector('h2');if(heading)heading.textContent='🎓 Учёба и ежедневные задания';
- // No world currency, level, construction or homework gate can affect games or prizes.
+ const panel=document.getElementById('v26-son-panel');
+ const home=document.getElementById('home');
+ const menu=document.getElementById('son-menu');
+ const dailyView=document.createElement('section');
+ dailyView.className='view son-only';dailyView.id='daily-tasks';
+ dailyView.innerHTML='<div class="panel"><h2>📚 Ежедневные задания</h2><p class="muted">Выбери, чем займёшься сегодня.</p><button class="primary" id="daily-start">Открыть ежедневные задания</button><div id="daily-status" class="msg"></div></div>';
+ if(panel){dailyView.appendChild(panel);panel.style.display='block'}
+ const main=document.querySelector('main');
+ const games=document.getElementById('games');
+ if(main&&games)main.insertBefore(dailyView,games);
+ // Remove the now-hidden original home-screen daily controls, without touching saved data.
+ const oldDaily=home&&home.querySelector('#daily-start');
+ if(oldDaily){const p=oldDaily.closest('.panel');if(p)p.remove()}
+ const oldSchool=home&&home.querySelector('#v26-son-panel');if(oldSchool)oldSchool.remove();
+ if(menu&&!menu.querySelector('[data-open-section="daily-tasks"]')){
+  const b=document.createElement('button');b.className='menu-card';b.dataset.openSection='daily-tasks';
+  b.innerHTML='<span class="menu-art">📚</span><span class="menu-copy"><b>Задания</b><small>Школьные задания и отметки</small></span><span class="menu-arrow">›</span>';
+  menu.appendChild(b);
+ }
  addWorldProgress=function(){};
  v26CanBuild=function(){return true};
  v26BuildMessage=function(){return 'Игры и награды доступны независимо от школьных заданий.'};
  const oldTab=tab;
- tab=function(name){if(name==='home')name='menu';return oldTab(name)};
- const homeButton=document.querySelector('[data-open-section="home"]');if(homeButton)homeButton.remove();
- document.querySelectorAll('[data-open-section="games"],[data-open-section="son-prizes"]').forEach(b=>b.addEventListener('click',()=>{}));
+ tab=function(name){
+  if(role==='dad'){oldTab(name);return}
+  if(name==='home')name='daily-tasks';
+  if(name==='menu'){
+   activeSection=null;document.body.classList.remove('section-open');
+   document.querySelectorAll('.view').forEach(v=>v.classList.remove('active'));
+   menu.hidden=false;$('section-splash').classList.remove('show');$('section-back').hidden=true;
+   window.scrollTo(0,0);return;
+  }
+  if(!['games','son-prizes','daily-tasks'].includes(name))return;
+  activeSection=name;menu.hidden=true;$('section-splash').classList.remove('show');
+  document.querySelectorAll('.view').forEach(v=>v.classList.toggle('active',v.id===name));
+  document.body.classList.add('section-open');$('section-back').hidden=false;
+  window.scrollTo(0,0);
+  if(name==='son-prizes'&&moneyCents>=nextPayoutCents())setTimeout(checkCashout,350);
+ };
+ document.querySelectorAll('[data-open-section]').forEach(b=>b.onclick=()=>tab(b.dataset.openSection));
+ $('section-back').onclick=()=>tab('menu');
+ // Keep every son's screen inside the device viewport; no document-level scrolling.
+ document.documentElement.style.overflow='hidden';
+ document.body.style.overflow='hidden';
  if(typeof v26RenderSon==='function')v26RenderSon();
 })();
 
