@@ -1,4 +1,4 @@
-const CACHE_NAME = 'kopilka-family-v26';
+const CACHE_NAME = 'kopilka-family-v27';
 const APP_FILES = [
   './',
   './index.html',
@@ -20,7 +20,7 @@ self.addEventListener('activate', (event) => {
   event.waitUntil(
     caches.keys()
       .then((keys) => Promise.all(
-        keys.filter((key) => key.startsWith('kopilka-family-') && key !== CACHE_NAME)
+        keys.filter((key) => ['kopilka-family-v26', 'kopilka-family-v27'].includes(key) && key !== CACHE_NAME)
           .map((key) => caches.delete(key))
       ))
       .then(() => self.clients.claim())
