@@ -590,7 +590,7 @@ function v26MaybeLanguageSurprise(){
  const last=Number(v26.lastLanguageSurpriseRound||0),current=Number(completedRounds||0);
  if(current-last<3||Math.random()>.32)return;
  v26.lastLanguageSurpriseRound=current;save();
- if(Math.random()<.5)v26SentenceGame();else v26LettersGame();
+ if(Math.random()<.75)v26SentenceGame();else v26LettersGame();
 }
 let v26MiniTimer=null;
 function v26AwardSpecialTicket(){
