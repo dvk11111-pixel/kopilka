@@ -931,6 +931,89 @@ v27ScheduleMiniOffer=function(){
  };
  setTimeout(attempt,250);
 };
+
+/* v29 TEST: daily 20:00 choice-ticket reward. */
+(function(){
+ const v29Today=()=>todayKey();
+ const v29HasSchool=day=>v26IsSchoolDay(day);
+ const v29Rounds=day=>Number((v26.dailyLanguageRounds||{})[day]||0);
+ const v29AttendanceOk=day=>!v29HasSchool(day)||!!(v26.attendance[day]&&v26.attendance[day].status==='confirmed');
+ const v29Eligible=day=>v29Rounds(day)>=3&&v29AttendanceOk(day);
+ const v29Awarded=day=>v26.dailyRewardAwardedDate===day;
+ function v29UpdateCounter(){
+  const el=$('v29-daily-reward');if(!el)return;
+  const now=new Date(),day=v29Today(),mins=now.getHours()*60+now.getMinutes();
+  let target=new Date(now);target.setHours(20,0,0,0);if(mins>=1200)target.setDate(target.getDate()+1);
+  const diff=Math.max(0,target.getTime()-now.getTime()),hh=Math.floor(diff/3600000),mm=Math.floor(diff%3600000/60000);
+  let headline='До награды осталось '+String(hh).padStart(2,'0')+' часов '+String(mm).padStart(2,'0')+' минут';
+  const rounds=v29Rounds(day),school=v29HasSchool(day),att=v29AttendanceOk(day);
+  let detail='Языковые раунды: '+Math.min(rounds,3)+'/3';
+  if(school)detail+=' · Школа: '+(att?'подтверждена':'ждём подтверждения');
+  else detail+=' · Сегодня занятий нет';
+  if(v29Awarded(day))detail='Сегодняшний билет уже выбран. Следующая награда — завтра.';
+  else if(v26.dailyRewardPendingDate)detail='🎁 Награда готова! Выбери любой приз.';
+  else if(mins>=1200&&mins<1260)headline='Награда доступна с 20:00 до 21:00';
+  el.querySelector('[data-v29-title]').textContent=headline;
+  el.querySelector('[data-v29-detail]').textContent=detail;
+  el.classList.toggle('ready',!!v26.dailyRewardPendingDate);
+  if(role==='son'&&mins>=1200&&mins<1260&&!v29Awarded(day)&&v29Eligible(day)&&!v26.dailyRewardPendingDate){
+   v26.dailyRewardPendingDate=day;save();
+  }
+  if(role==='son'&&v26.dailyRewardPendingDate&&!v29Awarded(v26.dailyRewardPendingDate))v29ShowChoice();
+ }
+ function v29ShowChoice(){
+  if(role!=='son'||!v26.dailyRewardPendingDate||v29Awarded(v26.dailyRewardPendingDate))return;
+  const popup=$('v29-choice-popup');if(!popup||popup.classList.contains('show'))return;
+  $('v29-choice-list').innerHTML=prizes.map(p=>'<button type="button" class="v29-prize-choice" data-v29-prize="'+esc(p.id)+'"><span>'+esc(prizeEmoji(p))+'</span><b>'+esc(prizeDisplayName(p))+'</b><small>Добавить билет</small></button>').join('')||'<p>Папа пока не добавил призы.</p>';
+  popup.classList.add('show');
+ }
+ const list=$('v29-choice-list');
+ list.onclick=e=>{
+  const b=e.target.closest('[data-v29-prize]');if(!b)return;
+  const day=v26.dailyRewardPendingDate;if(!day||v29Awarded(day))return;
+  const prize=prizes.find(p=>p.id===b.dataset.v29Prize);if(!prize)return;
+  const ticket={id:nextId++,prizeId:prize.id,date:new Date().toLocaleString('ru-RU'),source:'daily-choice'};
+  tickets.push(ticket);v26.dailyRewardAwardedDate=day;v26.dailyRewardPendingDate='';
+  pendingCollections.push({id:'daily'+day,count:1,source:'daily-choice',prizeNames:[prizeDisplayName(prize)],created:Date.now()});
+  save();$('v29-choice-popup').classList.remove('show');render();renderCollections();renderSonPrizes();v29UpdateCounter();
+  $('v26-reward-icon').textContent='🎟️';$('v26-reward-title').textContent='Ежедневный билет твой!';$('v26-reward-text').textContent='Билет на приз «'+prizeDisplayName(prize)+'» добавлен. Не забудь нажать «Собрать».';$('v26-reward-popup').classList.add('show');
+ };
+ const baseTitle=collectionTitle;collectionTitle=function(source,count){return source==='daily-choice'?'Ежедневный билет за твои старания!':baseTitle(source,count)};
+ const baseFinish=finishRound;
+ finishRound=function(){
+  const before=completedRounds;baseFinish();
+  if(completedRounds>before){const day=v29Today();v26.dailyLanguageRounds=v26.dailyLanguageRounds||{};v26.dailyLanguageRounds[day]=v29Rounds(day)+1;save();v29UpdateCounter()}
+ };
+ const baseConfirm=v26AttendanceConfirm;
+ v26AttendanceConfirm=function(day){baseConfirm(day);if(day===v29Today())v29UpdateCounter()};
+ const baseDecision=v26AttendanceDecision;
+ v26AttendanceDecision=function(day,decision){baseDecision(day,decision);if(day===v29Today())v29UpdateCounter()};
+ const style=document.createElement('style');
+ style.textContent=`
+ #v29-daily-reward{position:relative;z-index:5;top:auto;right:auto;max-width:none;margin:0 0 10px;padding:8px 12px;border-radius:12px;background:#102a43;color:#fff;box-shadow:0 4px 14px #0003;font-size:12px;line-height:1.25;pointer-events:none}
+ #v29-daily-reward strong{display:block;font-size:12px;color:#fde68a}
+ #v29-daily-reward small{display:block;margin-top:3px;color:#dbeafe;font-size:10px}
+ #v29-daily-reward.ready{background:#166534;box-shadow:0 0 0 2px #86efac,0 4px 14px #0003}
+ body.section-open #v29-daily-reward{position:fixed;top:54px;left:10px;right:10px;max-width:none;margin:0;text-align:center}
+ .v29-choice-overlay{display:none;position:fixed;inset:0;z-index:50000;background:#0f172acc;align-items:center;justify-content:center;padding:16px}
+ .v29-choice-overlay.show{display:flex}
+ .v29-choice-card{width:min(100%,440px);max-height:85dvh;overflow:auto;background:#fff;color:#172033;border-radius:20px;padding:20px;box-shadow:0 20px 70px #0006}
+ .v29-choice-card h2{text-align:center;margin:0 0 8px}
+ .v29-choice-card p{text-align:center;font-size:14px;color:#475569}
+ .v29-choice-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;margin-top:14px}
+ .v29-prize-choice{min-width:0;display:flex;flex-direction:column;align-items:center;gap:4px;padding:12px 7px;border:2px solid #bfdbfe;border-radius:13px;background:#eff6ff;color:#172033}
+ .v29-prize-choice span{font-size:29px}.v29-prize-choice b{font-size:13px;text-align:center}.v29-prize-choice small{font-size:11px;color:#1d4ed8}
+ body.section-open main{padding-top:104px}
+ body.section-open .view.active{height:calc(100dvh - 110px);max-height:calc(100dvh - 110px)}
+ @media(max-width:390px){body.section-open main{padding-top:104px}}
+ `;
+ document.head.appendChild(style);
+ const banner=document.createElement('div');banner.id='v29-daily-reward';banner.className='son-only';banner.innerHTML='<strong data-v29-title>До награды осталось 00 часов 00 минут</strong><small data-v29-detail>Языковые раунды: 0/3</small>';
+ const sonMenu=$('son-menu');sonMenu.parentNode.insertBefore(banner,sonMenu);
+ const overlay=document.createElement('div');overlay.id='v29-choice-popup';overlay.className='v29-choice-overlay';overlay.innerHTML='<div class="v29-choice-card"><div style="font-size:38px;text-align:center">🎁</div><h2>Ежедневная награда!</h2><p>Ты выполнил условия. Выбери любой приз — получишь один билет именно на него.</p><div id="v29-choice-list" class="v29-choice-list"></div></div>';document.body.appendChild(overlay);
+ const baseApplyRole=applyRole;applyRole=function(){baseApplyRole();v29UpdateCounter()};
+ v29UpdateCounter();setInterval(v29UpdateCounter,15000);
+})();
 </script>
 <div id="v29-daily-reward-placeholder" hidden></div>
 </body></html>
