@@ -655,8 +655,8 @@ function v26Install(){
  // Replace the old points exchange with the ten-round series reward.
  $('exchange-points').onclick=()=>{const n=Math.floor(gamePoints/10);if(n<1)return;gamePoints-=n*10;const awarded=awardTickets(n);save();queueCollection(n,'game',awarded);renderGameStats();v26OpenReward('🎟️','Билеты получены!','Награда за десять завершённых раундов.');};
  v26ParentEvents();v26SonEvents();v26RenderParent();v26RenderSon();
- const son=$('choose-son');if(son)son.addEventListener('click',()=>setTimeout(()=>{v26AutoCheckin();v26MaybeSurprise()},500));
- if(role==='son')setTimeout(()=>{v26AutoCheckin();v26MaybeSurprise()},900);
+ const son=$('choose-son');if(son)son.addEventListener('click',()=>setTimeout(()=>{v26AutoCheckin()},500));
+ if(role==='son')setTimeout(()=>{v26AutoCheckin()},900);
 }
 v26Install();
 /* Ensure the collapsed ticket catalogue stays hidden against legacy display rules. */
@@ -762,6 +762,58 @@ document.head.insertAdjacentHTML('beforeend','<style>#son-prize-list[hidden],#so
  if(role==='son'){document.documentElement.style.overflow='hidden';document.body.style.overflow='hidden';}
  if(typeof v26RenderSon==='function')v26RenderSon();
 })();
+
+
+/* v27 mini-games: invitation on every second entry to the Games section. */
+v26.gameEntryCount=Number(v26.gameEntryCount||0);
+function v27CloseMini(){if(v26MiniTimer)clearTimeout(v26MiniTimer);v26MiniTimer=null;$('v26-mini-popup').classList.remove('show')}
+function v27MiniWin(){v27CloseMini();v26AwardSpecialTicket()}
+function v27StartMiniGame(){
+ const lang=selectedGameLang||'me';
+ const words={me:['more','knjiga','sunce','škola','prozor','jabuka','voda'],en:['apple','house','water','green','school','river','bread'],it:['casa','libro','acqua','sole','scuola','fiore','pane']};
+ const pool=words[lang]||words.me;
+ const pick=a=>a[Math.floor(Math.random()*a.length)];
+ const games=['word','race','memory','math','scramble'];
+ const game=pick(games);
+ $('v26-mini-icon').textContent='🎲';
+ $('v26-mini-title').textContent='Mini-igra!';
+ $('v26-mini-decline').textContent='Zatvori';
+ $('v26-mini-decline').onclick=v27CloseMini;
+ if(game==='word'){
+  const w=pick(pool);$('v26-mini-body').innerHTML='<p>Pogodi riječ! Prvo slovo: <b>'+esc(w[0])+'</b>, broj slova: <b>'+w.length+'</b>.</p><input class="field" id="v27-mini-answer" autocomplete="off" placeholder="Upiši riječ"><button class="primary" id="v27-mini-check">Provjeri</button>';
+  $('v27-mini-check').onclick=()=>{if($('v27-mini-answer').value.trim().toLocaleLowerCase()===w.toLocaleLowerCase())v27MiniWin();else v27CloseMini()};
+ }else if(game==='race'){
+  let taps=0,started=false,done=false;$('v26-mini-body').innerHTML='<p>Pritisni dugme <b>10 puta za 7 sekundi</b>. Vrijeme počinje nakon prvog pritiska.</p><div class="v26-streak" id="v27-mini-count">0 / 10</div><button class="primary" id="v27-mini-tap">KRENI!</button>';
+  $('v27-mini-tap').onclick=()=>{if(done)return;if(!started){started=true;v26MiniTimer=setTimeout(()=>{done=true;v27CloseMini()},7000)}taps++;$('v27-mini-count').textContent=taps+' / 10';if(taps>=10){done=true;if(v26MiniTimer)clearTimeout(v26MiniTimer);v27MiniWin()}};
+ }else if(game==='memory'){
+  const seq=Array.from({length:4},()=>pick(['⭐','🍀','🚀','🐬','🍉','🎈']));
+  $('v26-mini-body').innerHTML='<p>Zapomni redoslijed simbola. Zatim ih izaberi istim redom.</p><div class="v26-streak" id="v27-memory-seq" style="font-size:32px;letter-spacing:7px">'+seq.join(' ')+'</div><div id="v27-memory-buttons" style="display:flex;flex-wrap:wrap;gap:8px;justify-content:center"></div><p id="v27-memory-progress" class="msg">Zapamti!</p>';
+  setTimeout(()=>{const display=$('v27-memory-seq'),buttons=$('v27-memory-buttons'),progress=$('v27-memory-progress');if(!display||!buttons)return;display.textContent='? ? ? ?';progress.textContent='Sada ponovi redoslijed.';let at=0;const opts=['⭐','🍀','🚀','🐬','🍉','🎈'];buttons.innerHTML=opts.map(x=>'<button class="secondary" type="button" style="min-width:48px;font-size:24px;padding:8px" data-mem="'+x+'">'+x+'</button>').join('');buttons.onclick=e=>{const b=e.target.closest('[data-mem]');if(!b)return;if(b.dataset.mem!==seq[at]){progress.textContent='Nije tačno. Pokušaj drugi put.';buttons.querySelectorAll('button').forEach(x=>x.disabled=true);return}at++;progress.textContent=at+' / 4';if(at===4)v27MiniWin()}},1400);
+ }else if(game==='math'){
+  const a=2+Math.floor(Math.random()*8),b=2+Math.floor(Math.random()*8),op=Math.random()<.5?'+':'−',answer=op==='+'?a+b:a-b;
+  $('v26-mini-body').innerHTML='<p>Riješi tri kratka zadatka zaredom.</p><div class="v26-streak" id="v27-math-q" style="font-size:30px">'+a+' '+op+' '+b+' = ?</div><input class="field" id="v27-math-answer" inputmode="numeric" placeholder="Odgovor"><button class="primary" id="v27-math-check">Provjeri</button>';
+  let n=0,current=answer;const next=()=>{const x=2+Math.floor(Math.random()*8),y=2+Math.floor(Math.random()*8),o=Math.random()<.5?'+':'−';current=o==='+'?x+y:x-y;$('v27-math-q').textContent=x+' '+o+' '+y+' = ?';$('v27-math-answer').value=''};
+  $('v27-math-check').onclick=()=>{if(Number($('v27-math-answer').value)!==current){v27CloseMini();return}n++;if(n===3){v27MiniWin();return}next()};
+ }else{
+  const w=pick(pool);let mixed=w.split('').sort(()=>Math.random()-.5).join('');if(mixed===w)mixed=w.slice(1)+w[0];
+  $('v26-mini-body').innerHTML='<p>Složi riječ od izmiješanih slova:</p><div class="v26-streak" style="font-size:30px;letter-spacing:5px">'+esc(mixed.toUpperCase())+'</div><input class="field" id="v27-scramble-answer" autocomplete="off" placeholder="Tvoja riječ"><button class="primary" id="v27-scramble-check">Provjeri</button>';
+  $('v27-scramble-check').onclick=()=>{if($('v27-scramble-answer').value.trim().toLocaleLowerCase()===w.toLocaleLowerCase())v27MiniWin();else v27CloseMini()};
+ }
+}
+function v27OfferMiniGame(){
+ $('v26-mini-icon').textContent='🎲';$('v26-mini-title').textContent='Hoćeš li mini-igru?';
+ $('v26-mini-body').innerHTML='<p>Vrijeme je za kratki izazov! Ako uspiješ, dobijaš jedan specijalni tiket.</p><button class="primary" id="v27-mini-accept">Igraj!</button>';
+ $('v26-mini-decline').textContent='Ne sada';
+ $('v26-mini-decline').onclick=v27CloseMini;
+ $('v27-mini-accept').onclick=v27StartMiniGame;
+ $('v26-mini-popup').classList.add('show');
+}
+const v27OriginalTab=tab;
+tab=function(name){
+ const enteringGames=role==='son'&&name==='games'&&activeSection!=='games';
+ v27OriginalTab(name);
+ if(enteringGames){v26.gameEntryCount=Number(v26.gameEntryCount||0)+1;save();if(v26.gameEntryCount%2===0)setTimeout(()=>{if(role==='son'&&activeSection==='games'&&!$('v26-mini-popup').classList.contains('show'))v27OfferMiniGame()},250)}
+};
 
 
 render();renderWorld();renderSonPrizes();renderGameStats();renderLanguagePicker();if(round){if(round.mode==='pairs'&&round.lives<=0)failRound();else drawRound();}v26Render();
