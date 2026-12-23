@@ -13,7 +13,7 @@
 <div class="head"><div><div class="eyebrow">Семейная система наград</div><h1>🎟️ Копилка призов</h1><div class="muted">Версия 26 · папа подтверждает награды · сын развивает свой мир</div></div><div style="display:flex;flex-direction:column;align-items:center;gap:5px"><div style="font-size:38px">🎁</div><button class="small" id="switch-role" type="button">⇄ Сменить роль</button><button class="small" id="update-app" type="button">↻ Обновить</button><span class="tiny" id="update-status" aria-live="polite"></span></div></div>
 <div class="stats dad-only"><div class="stat"><div class="muted">Билетов у сына</div><div class="num" id="total">0</div></div><div class="stat" style="background:#dcfce7"><div class="muted">Получено призов</div><div class="num" id="won">0</div></div></div>
 <div id="son-menu" class="son-menu son-only">
-<div class="menu-intro"><div class="eyebrow">ТВОЯ КОПИЛКА</div><h2>Привет! Что будем делать сегодня?</h2><p class="muted">Заходи каждый день, играй, выполняй задания и собирай награды. Всё заработанное накапливается.</p></div>
+<div class="menu-intro"><div class="eyebrow">ТВОЯ КОПИЛКА</div><h2>Привет! Что будем делать сегодня?</h2><p class="muted">Заходи каждый день, играй, выполняй задания и собирай награды. Всё заработанное накапливается. Это отдельная тестовая копия: рабочая v26 не изменится.</p></div>
 <button class="menu-card games-menu" data-open-section="games"><span class="menu-art">🎮</span><span class="menu-copy"><b>Игры</b><small>Изучай языки, проходи испытания и собирай символы</small></span><span class="menu-arrow">›</span></button>
 <button class="menu-card prizes-menu" data-open-section="son-prizes"><span class="menu-art">🎁</span><span class="menu-copy"><b>Мои призы</b><small>Билеты, денежные накопления и награды</small></span><span class="menu-arrow">›</span></button>
 </div>
@@ -42,8 +42,18 @@
 <div id="v26-reward-popup" class="v26-overlay" role="dialog" aria-modal="true"><div class="v26-reward-card"><div id="v26-reward-icon">🏆</div><h2 id="v26-reward-title">Отлично!</h2><p id="v26-reward-text"></p><button class="primary" id="v26-reward-close">Продолжить</button></div></div><div id="v26-scratch-popup" class="v26-overlay" role="dialog" aria-modal="true"><div class="v26-scratch-card"><div class="v26-scratch-head"><span>🎟️</span><div><b>Grebalica</b><div class="tiny">Otvori svih šest polja</div></div></div><div id="v26-scratch-grid"></div><p id="v26-scratch-result" class="msg"></p><button class="primary" id="v26-scratch-close" disabled>Nastavi</button></div></div><div id="v26-mini-popup" class="v26-overlay" role="dialog" aria-modal="true"><div class="v26-reward-card"><div id="v26-mini-icon">🎲</div><h2 id="v26-mini-title">Iznenađenje!</h2><div id="v26-mini-body"></div><button class="secondary" id="v26-mini-decline">Ne sada</button></div></div><div id="role-gate" class="role-gate"><div class="role-card"><h2>Porodična kasica</h2><div id="role-content"><p>Izaberi ulogu:</p><div class="role-actions"><button class="primary" id="choose-dad">👨 Tata</button><button class="secondary" id="choose-son">🧒 Sin</button></div></div></div></div>
 <div class="daily-overlay" id="daily-overlay"><div class="daily-card" id="daily-card"></div></div>
 <script>
-const $=id=>document.getElementById(id), STORE='kopilka-family-v2', ROLE_KEY='kopilka-role-v1', PASS_KEY='kopilka-parent-pass-v1';
-try{const oldV23=localStorage.getItem(STORE);if(oldV23&&!localStorage.getItem('kopilka-family-v2-v23-backup'))localStorage.setItem('kopilka-family-v2-v23-backup',oldV23)}catch(e){}
+const $=id=>document.getElementById(id), STORE='kopilka-family-v2-v27-test', SOURCE_STORE='kopilka-family-v2', ROLE_KEY='kopilka-role-v1', PASS_KEY='kopilka-parent-pass-v1';
+/* v27 test data is a one-time copy; all later test changes stay separate from production v26. */
+try{
+ if(!localStorage.getItem(STORE)){
+  const source=localStorage.getItem(SOURCE_STORE);
+  if(source)localStorage.setItem(STORE,source);
+  const sourceExtra=localStorage.getItem(SOURCE_STORE+'-extra');
+  if(sourceExtra)localStorage.setItem(STORE+'-extra',sourceExtra);
+ }
+ const oldV23=localStorage.getItem(STORE);
+ if(oldV23&&!localStorage.getItem(STORE+'-v23-backup'))localStorage.setItem(STORE+'-v23-backup',oldV23);
+}catch(e){}
 const symbols=['🧁','🍀','⭐','🚀','🐬','🍉','🍓','💎','🎈','🦄'];
 const defaults=[{id:'donut',name:'Пончик',emoji:'🍩',cost:1},{id:'book',name:'Книга',emoji:'📚',cost:10},{id:'scooter',name:'Самокат',emoji:'🛴',cost:25},{id:'headphones',name:'Наушники',emoji:'🎧',cost:50},{id:'laptop',name:'Ноутбук',emoji:'💻',cost:75},{id:'computer',name:'Компьютер',emoji:'🖥️',cost:100}];
 let worldState={energy:0,xp:0,xpBank:0,level:1,unlocked:[5,6,9,10],availablePlots:[],buildings:{},selected:5},prizes=defaults.map(x=>({...x})),tickets=[],wins=[],nextId=1,gamePoints=0,role=localStorage.getItem(ROLE_KEY)||null,round=null,selectedWord=null,wrongLock=false,wordCleanCounts={},roundHistory=[],roundNumber=0,hintCount=0,cleanStreak=0,gameSymbol=null,hintPairId=null,selectedGameLang=localStorage.getItem("kopilka-game-language")||"me",languageProgress={},moneyCents=0,payoutCount=0,subjects=['Matematika','Hemija','Fizika','Geografija','Biologija','Crnogorski jezik','Музыка','История','Информатика','Английский язык','Итальянский язык'],requests=[],schoolPromptDate='',homeworkSubmitted={},homeworkFailed={},houseworkSubmitted={},houseworkFailed={},dailyDoneDate='',pendingCollections=[],symbolCounts={},completedRounds=0,nonGrammarRoundCount=0,pendingMoneyCelebrations=[],pendingPrizeClaims=[],prizeRequests=[],schoolWeekRewards=[],schoolTasks=[],snoozedPrizeClaims=new Set();
