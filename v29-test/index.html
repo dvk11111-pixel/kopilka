@@ -967,6 +967,7 @@ v27ScheduleMiniOffer=function(){
   $('v29-choice-list').innerHTML=prizes.map(p=>'<button type="button" class="v29-prize-choice" data-v29-prize="'+esc(p.id)+'"><span>'+esc(prizeEmoji(p))+'</span><b>'+esc(prizeDisplayName(p))+'</b><small>Добавить билет</small></button>').join('')||'<p>Папа пока не добавил призы.</p>';
   popup.classList.add('show');
  }
+ const overlay=document.createElement('div');overlay.id='v29-choice-popup';overlay.className='v29-choice-overlay';overlay.innerHTML='<div class="v29-choice-card"><div style="font-size:38px;text-align:center">🎁</div><h2>Ежедневная награда!</h2><p>Ты выполнил условия. Выбери любой приз — получишь один билет именно на него.</p><div id="v29-choice-list" class="v29-choice-list"></div></div>';document.body.appendChild(overlay);
  const list=$('v29-choice-list');
  list.onclick=e=>{
   const b=e.target.closest('[data-v29-prize]');if(!b)return;
@@ -990,7 +991,7 @@ v27ScheduleMiniOffer=function(){
  v26AttendanceDecision=function(day,decision){baseDecision(day,decision);if(day===v29Today())v29UpdateCounter()};
  const style=document.createElement('style');
  style.textContent=`
- #v29-daily-reward{position:relative;z-index:5;top:auto;right:auto;max-width:none;margin:0 0 10px;padding:8px 12px;border-radius:12px;background:#102a43;color:#fff;box-shadow:0 4px 14px #0003;font-size:12px;line-height:1.25;pointer-events:none}
+ #v29-daily-reward{display:block!important;position:relative;z-index:5;top:auto;right:auto;max-width:none;margin:0 0 10px;padding:8px 12px;border-radius:12px;background:#102a43;color:#fff;box-shadow:0 4px 14px #0003;font-size:12px;line-height:1.25;pointer-events:none}
  #v29-daily-reward strong{display:block;font-size:12px;color:#fde68a}
  #v29-daily-reward small{display:block;margin-top:3px;color:#dbeafe;font-size:10px}
  #v29-daily-reward.ready{background:#166534;box-shadow:0 0 0 2px #86efac,0 4px 14px #0003}
@@ -1010,7 +1011,6 @@ v27ScheduleMiniOffer=function(){
  document.head.appendChild(style);
  const banner=document.createElement('div');banner.id='v29-daily-reward';banner.className='son-only';banner.innerHTML='<strong data-v29-title>До награды осталось 00 часов 00 минут</strong><small data-v29-detail>Языковые раунды: 0/3</small>';
  const sonMenu=$('son-menu');sonMenu.parentNode.insertBefore(banner,sonMenu);
- const overlay=document.createElement('div');overlay.id='v29-choice-popup';overlay.className='v29-choice-overlay';overlay.innerHTML='<div class="v29-choice-card"><div style="font-size:38px;text-align:center">🎁</div><h2>Ежедневная награда!</h2><p>Ты выполнил условия. Выбери любой приз — получишь один билет именно на него.</p><div id="v29-choice-list" class="v29-choice-list"></div></div>';document.body.appendChild(overlay);
  const baseApplyRole=applyRole;applyRole=function(){baseApplyRole();v29UpdateCounter()};
  v29UpdateCounter();setInterval(v29UpdateCounter,15000);
 })();
