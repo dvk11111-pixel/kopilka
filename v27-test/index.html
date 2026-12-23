@@ -656,7 +656,7 @@ function v26Install(){
  $('exchange-points').onclick=()=>{const n=Math.floor(gamePoints/10);if(n<1)return;gamePoints-=n*10;const awarded=awardTickets(n);save();queueCollection(n,'game',awarded);renderGameStats();v26OpenReward('🎟️','Билеты получены!','Награда за десять завершённых раундов.');};
  v26ParentEvents();v26SonEvents();v26RenderParent();v26RenderSon();
  const son=$('choose-son');if(son)son.addEventListener('click',()=>setTimeout(()=>{v26AutoCheckin()},500));
- if(role==='son')setTimeout(()=>{v26AutoCheckin();v26MaybeSurprise()},900);
+ if(role==='son')setTimeout(()=>{v26AutoCheckin()},900);
 }
 v26Install();
 /* Ensure the collapsed ticket catalogue stays hidden against legacy display rules. */
